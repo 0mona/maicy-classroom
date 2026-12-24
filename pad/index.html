@@ -1,0 +1,48 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>数学讲堂 · 课堂入口</title>
+<style>
+*{box-sizing:border-box}body{background:#f2f5f1;color:#1a3538;display:grid;place-items:center;margin:0;min-height:100vh;min-height:100dvh;font-family:-apple-system,'PingFang SC',sans-serif;padding:20px}main{width:100%;max-width:416px;background:white;box-shadow:0 10px 40px #133f4010;border:1px solid #dce5e0;border-radius:22px;overflow:hidden}header{background:#103f40;color:white;padding:27px 30px;position:relative;overflow:hidden}svg{position:absolute;right:0;bottom:0;height:116px}h1{margin:8px 0 0;font-size:29px}small{color:#a7e4d1;font-size:14px;letter-spacing:2px}form{padding:28px 30px 21px}label{display:block;font-size:17px;font-weight:600}input,button{width:100%;min-height:54px;border-radius:12px;font:inherit}input{border:1px solid #b6cfc4;background:#f9fbfa;text-align:center;font-size:23px;letter-spacing:.32em;margin:13px 0 17px;outline-color:#0a6058}input::placeholder{font-size:16px;letter-spacing:0;color:#697c7a}button{background:#0a6058;color:white;border:0;font-weight:600;font-size:18px;cursor:pointer}button:disabled{opacity:.65}p{font-size:14px;line-height:1.6;min-height:23px;margin:14px 0 0;color:#59716e}.err{color:#a93923}
+</style></head><body><main><header><small>五年级上册 · iPad 版</small><h1>数学讲堂</h1><svg viewBox="0 0 150 116"><circle cx="77" cy="77" r="50" fill="none" stroke="#82cebd"/><path d="M77 77V27A50 50 0 0 1 127 77Z" fill="#88d7c3"/><path d="M6 116 77 54v62z" fill="#ffce6f"/><path d="M80 116l47-60 23 60" fill="#bfe6db"/></svg></header>
+<form id="gate"><label for="pin">课堂口令</label><input id="pin" autocomplete="off" type="password" required inputmode="numeric" placeholder="请输入 6 位口令" maxlength="6"><button id="enter" disabled>进入课堂</button><p id="msg" role="status">请使用 Safari 打开完整链接并允许 JavaScript。</p></form></main>
+<script>
+(async function(){
+ const form=document.querySelector('form'),pin=form.querySelector('input'),go=form.querySelector('button'),msg=document.querySelector('p');
+ const err=s=>{msg.textContent=s;msg.className='err'};
+ form.onsubmit=e=>e.preventDefault();
+ const secret=location.hash.slice(1),storage='pad.20.'+secret.slice(-12);
+ if(!/^[A-Za-z0-9_-]{32}$/.test(secret)){go.textContent='链接不完整';return err('请用 iPad 相机扫描二维码，或复制完整网址，保留 # 和后面的字符。')}
+ if(!window.crypto||!crypto.subtle||!window.TextDecoder||!window.AbortController){return err('请用较新版本的 Safari 打开完整链接。')}
+ const buf=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ const salt=buf('Kj1zq4pUQ31YTxnw2ibxrw==');
+ let lesson;
+ async function unlock(bytes){
+ go.disabled=true;go.textContent='正在打开…';msg.className='';msg.textContent='正在打开课堂目录…';
+ const ctl=new AbortController(),timeout=setTimeout(()=>ctl.abort(),15000);
+ let stage=0;
+ try{
+ if(!lesson){
+ const res=await fetch('lesson.bin',{signal:ctl.signal,credentials:'omit'});
+ if(!res.ok)throw Error('network');
+ lesson=new Uint8Array(await res.arrayBuffer());
+ }
+ stage=1;
+ if(!bytes){
+ const seed=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret+'|'+pin.value),'PBKDF2',false,['deriveBits']);
+ bytes=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},seed,256);
+ }
+ const key=await crypto.subtle.importKey('raw',bytes,{name:'AES-GCM'},false,['decrypt']);
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:lesson.slice(0,12),additionalData:new TextEncoder().encode('lesson.bin')},key,lesson.slice(12));
+ const html=new TextDecoder().decode(raw);
+ try{sessionStorage.setItem(storage,btoa(String.fromCharCode(...new Uint8Array(bytes))))}catch(e){}
+ window.padKey=key;
+ await new Promise(r=>setTimeout(r,0));document.open();document.write(html);document.close();
+ }catch(e){
+ err(stage?'请核对口令和完整链接。':'目录下载中断，请检查网络后重试。');
+ go.disabled=false;go.textContent=stage?'进入课堂':'重新加载';if(stage)pin.select()
+ }finally{clearTimeout(timeout)}
+ }
+ form.onsubmit=e=>{e.preventDefault();if(go.disabled)return;if(!/^\d{6}$/.test(pin.value))return err('请输入 6 位数字口令。');unlock()};
+ let cached;try{cached=sessionStorage.getItem(storage)}catch(e){}
+ if(cached){await unlock(buf(cached));return}
+ go.disabled=false;msg.textContent='选题后加载图片，板书保存在当前浏览器。';
+})();
+</script></body></html>
