@@ -1,8 +1,8 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>数学讲堂 · 课堂入口</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="数学讲堂"><title>数学讲堂 · 课堂入口</title>
 <style>
 *{box-sizing:border-box}body{background:#f2f5f1;color:#1a3538;display:grid;place-items:center;margin:0;min-height:100vh;min-height:100dvh;font-family:-apple-system,'PingFang SC',sans-serif;padding:20px}main{width:100%;max-width:416px;background:white;box-shadow:0 10px 40px #133f4010;border:1px solid #dce5e0;border-radius:22px;overflow:hidden}header{background:#103f40;color:white;padding:27px 30px;position:relative;overflow:hidden}svg{position:absolute;right:0;bottom:0;height:116px}h1{margin:8px 0 0;font-size:29px}small{color:#a7e4d1;font-size:14px;letter-spacing:2px}form{padding:28px 30px 21px}label{display:block;font-size:17px;font-weight:600}input,button{width:100%;min-height:54px;border-radius:12px;font:inherit}input{border:1px solid #b6cfc4;background:#f9fbfa;text-align:center;font-size:23px;letter-spacing:.32em;margin:13px 0 17px;outline-color:#0a6058}input::placeholder{font-size:16px;letter-spacing:0;color:#697c7a}button{background:#0a6058;color:white;border:0;font-weight:600;font-size:18px;cursor:pointer}button:disabled{opacity:.65}p{font-size:14px;line-height:1.6;min-height:23px;margin:14px 0 0;color:#59716e}.err{color:#a93923}
 progress{width:100%;height:9px;accent-color:#0a6058;margin:9px 0 3px}#line{display:flex;justify-content:space-between;align-items:center;color:#15564e;font-size:14px;margin-top:20px}#msg{margin-top:6px}a[hidden]{display:none}a{color:#075e56;font-size:15px;display:block;text-align:center;padding-top:12px}</style></head><body><main><header><small>五年级上册 · 整套预载版</small><h1>数学讲堂</h1><svg viewBox="0 0 150 116"><circle cx="77" cy="77" r="50" fill="none" stroke="#82cebd"/><path d="M77 77V27A50 50 0 0 1 127 77Z" fill="#88d7c3"/><path d="M6 116 77 54v62z" fill="#ffce6f"/><path d="M80 116l47-60 23 60" fill="#bfe6db"/></svg></header>
-<form id="gate"><label for="pin">课堂口令</label><input id="pin" autocomplete="off" type="password" required inputmode="numeric" placeholder="请输入 6 位口令" maxlength="6"><button id="enter" disabled>进入课堂</button><div id="line"><strong>20 组题目 · 18 张原答</strong><span id="pc">准备中</span></div><progress max="100" value="0" id="bar" aria-label="加载进度"></progress><p id="msg" role="status">请用 Safari 或 Chrome 打开完整链接。</p><a id="fallback" hidden>改用逐题加载版</a></form></main>
+<form id="gate"><label for="pin">课堂口令</label><input id="pin" autocomplete="off" type="password" required inputmode="numeric" placeholder="请输入 6 位口令" maxlength="6"><button id="enter" disabled>进入课堂</button><div id="line"><strong>20 组题目 · 18 张原答</strong><span id="pc">准备中</span></div><progress max="100" value="0" id="bar" aria-label="加载进度"></progress><p id="msg" role="status">请用 Safari 或 Chrome 打开完整链接。</p><div id="offlineStatus" role="status" style="color:#15564e;font-size:14px;line-height:1.6"></div><a id="fallback" hidden>改用逐题加载版</a></form></main>
 <script>
 (async function(){
  const el=id=>document.getElementById(id),form=el('gate'),pin=el('pin'),go=el('enter'),msg=el('msg'),bar=el('bar'),pc=el('pc'),alt=el('fallback');
@@ -10,7 +10,17 @@ progress{width:100%;height:9px;accent-color:#0a6058;margin:9px 0 3px}#line{displ
  form.onsubmit=e=>e.preventDefault();
  const secret=location.hash.slice(1),storage='all.v1.'+secret.slice(-12);
  if(!/^[A-Za-z0-9_-]{32}$/.test(secret))return tell('请重新扫码，或复制包含 # 和后面字符的完整链接。',true);
- alt.href='../pad/#'+secret;
+ alt.href='https://0mona.github.io/maicy-classroom/pad/#'+secret;
+ const offlineReady=async()=>{
+  if(!('serviceWorker' in navigator)||!('caches' in window))return false;
+  try{
+   const reg=await navigator.serviceWorker.register('./offline.js',{scope:'./'});
+   await navigator.serviceWorker.ready;
+   return !!reg.active;
+  }catch(e){return false}
+ };
+ const offline=offlineReady();
+ let written=Promise.resolve(true);
  if(!window.crypto||!crypto.subtle||!window.TextDecoder){alt.hidden=false;return tell('请用较新版本的 Safari 打开完整链接。',true)}
  const salt=Uint8Array.from(atob('365r+zPnowgV0aEE+zksVw=='),c=>c.charCodeAt(0)),size=2290822,file='book.bin',storeName='maicy-all-'+btoa(String.fromCharCode(...salt)),cacheKey=new URL(file,location.href).href;
  let cache,download,wrong=false;
@@ -29,7 +39,7 @@ progress{width:100%;height:9px;accent-color:#0a6058;margin:9px 0 3px}#line{displ
  progress(0);tell('正在预载整套题目，可先输入口令。');
  try{cache=await caches.open(storeName);const r=await cache.match(cacheKey);if(r){const buf=await r.arrayBuffer();if(buf.byteLength===size){progress(size);return buf}}}catch(e){}
  for(let n=0;n<3;n++){
- try{const buf=await get(n);progress(size);if(cache)cache.put(cacheKey,new Response(buf)).catch(()=>{});return buf}
+ try{const buf=await get(n);progress(size);if(cache)written=cache.put(cacheKey,new Response(buf)).then(()=>true,()=>false);return buf}
  catch(e){if(n!==2){tell('连接中断，正在自动重试…');alt.hidden=false;await new Promise(r=>setTimeout(r,900))}}
  }
  return null
@@ -37,7 +47,9 @@ progress{width:100%;height:9px;accent-color:#0a6058;margin:9px 0 3px}#line{displ
  function prepare(){download=load().then(b=>{
  if(!b){download=null;pc.textContent='未完成';alt.hidden=false;tell('下载中断，点进入课堂重试。',true)}
  else{pc.textContent='已载入';if(!wrong)tell('整套已载入，讲题时无需联网。')}
- return b})}
+ if(b&&cache)Promise.all([offline,written]).then(([ok,saved])=>{
+ if(ok&&saved&&el('offlineStatus'))el('offlineStatus').textContent='已保存离线副本，可用此浏览器重开。'
+ });return b})}
  function unpack(raw){
  const sizes=new DataView(raw),parts=[];let pos=39*4;
  for(let j=0;j<39;j++){let n=sizes.getUint32(4*j,true);parts.push(new Uint8Array(raw,pos,n));pos+=n}
@@ -63,9 +75,11 @@ progress{width:100%;height:9px;accent-color:#0a6058;margin:9px 0 3px}#line{displ
  const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12),additionalData:new TextEncoder().encode(file)},key,buf.slice(12));
  stage=2;go.textContent='正在打开课堂…';
  const html=unpack(raw);
+ const hint=await Promise.race([Promise.all([offline,written]).then(([ok,saved])=>Boolean(ok&&saved&&cache)),new Promise(r=>setTimeout(()=>r(false),850))]);
  await new Promise((ok,bad)=>{const img=new Image();img.onload=ok;img.onerror=bad;img.src=html.match(/data:image\/webp;base64,[A-Za-z0-9+/=]+/)[0]});
  try{sessionStorage.setItem(storage,btoa(String.fromCharCode(...new Uint8Array(bytes))))}catch(e){}
  await new Promise(r=>setTimeout(r,0));document.open();document.write(html);document.close();
+ if(hint && document.getElementById('saved')){const badge=document.getElementById('saved');badge.insertAdjacentText('beforeend',' · 可离线重开')}
  }catch(e){
  wrong=true;
  if(stage===1){tell('请核对口令和完整链接。',true);pin.select()}
